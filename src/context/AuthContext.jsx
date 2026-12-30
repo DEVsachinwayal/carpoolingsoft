@@ -21,9 +21,21 @@ export function AuthProvider({ children }) {
   const value = {
     user,
     loading,
-    login: authService.login,
-    loginDemo: authService.loginDemo,
-    register: authService.register,
+    login: async (email, password) => {
+      const u = await authService.login(email, password)
+      setUser(u)
+      return u
+    },
+    loginDemo: async (role) => {
+      const u = await authService.loginDemo(role)
+      setUser(u)
+      return u
+    },
+    register: async (data) => {
+      const u = await authService.register(data)
+      setUser(u)
+      return u
+    },
     logout: async () => {
       await authService.logout()
       setUser(null)

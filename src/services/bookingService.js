@@ -1,11 +1,11 @@
 import { delay, load, save, isPastDate } from './storage'
 import { bookings as seedBookings } from '../data/rides'
-import { rides } from './rideState'
+import { getRides, persistRides } from './rideState'
 
 let bookings = load('bookings', null) || seedBookings
 save('bookings', bookings)
 
-const getRide = (rideId) => rides.find((r) => r.id === rideId)
+const getRide = (rideId) => getRides().find((r) => r.id === rideId)
 
 export async function getMyBookings(userId) {
   await delay()
@@ -42,7 +42,8 @@ export async function reviewBooking(userId, rideId, seats) {
 // Demo payment. forceFailure lets us demo the failure screen too.
 export async function createBooking({ userId, rideId, seats, forceFailure = false }) {
   await delay(900)
-  const ride = getRide(rideId)
+  const rides = getRides()
+  const ride = rides.find((r) => r.id === rideId)
   if (!ride) throw new Error('Ride not found.')
   if (ride.driverId === userId) throw new Error('You cannot book your own ride.')
   if (isPastDate(ride.date)) throw new Error('This ride has already started or is in the past.')
@@ -65,12 +66,8 @@ export async function createBooking({ userId, rideId, seats, forceFailure = fals
   bookings = [...bookings, booking]
   save('bookings', bookings)
   // Booking reduces seats on the ride.
-  const idx = rides.findIndex((r) => r.id === rideId)
-  if (idx !== -1) {
-    rides[idx] = { ...rides[idx], seatsBooked: rides[idx].seatsBooked + seatCount }
-    const { persistRides } = await import('./rideState')
-    persistRides(rides)
-  }
+  const nextRides = rides.map((r) => (r.id === rideId ? { ...r, seatsBooked: r.seatsBooked + seatCount } : r))
+  persistRides(nextRides)
   return { success: true, booking, message: 'Payment successful.' }
 }
 
@@ -82,11 +79,8 @@ export async function cancelBooking(bookingId, userId) {
   if (booking.status === 'cancelled') throw new Error('This booking is already cancelled.')
   bookings = bookings.map((b) => (b.id === bookingId ? { ...b, status: 'cancelled', paymentStatus: 'refunded' } : b))
   save('bookings', bookings)
-  const idx = rides.findIndex((r) => r.id === booking.rideId)
-  if (idx !== -1) {
-    rides[idx] = { ...rides[idx], seatsBooked: Math.max(0, rides[idx].seatsBooked - booking.seats) }
-    const { persistRides } = await import('./rideState')
-    persistRides(rides)
-  }
+  const rides = getRides()
+  const nextRides = rides.map((r) => (r.id === booking.rideId ? { ...r, seatsBooked: Math.max(0, r.seatsBooked - booking.seats) } : r))
+  persistRides(nextRides)
   return { ok: true }
 }

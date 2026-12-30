@@ -142,6 +142,7 @@ export async function publishRide(rideInput, driverId) {
   const ride = {
     id: 'r' + Date.now(),
     driverId,
+    vehicleId: vehicle.id,
     kind: vehicle.type === 'bike' ? 'bikepool' : 'carpool',
     from: rideInput.from.trim(), to: rideInput.to.trim(),
     fromPoint: rideInput.fromPoint?.trim() || rideInput.from.trim(),
@@ -212,7 +213,7 @@ export async function getComplaints() {
   return complaints.map((c) => ({
     ...c,
     reportedBy: users.find((u) => u.id === c.userId)?.name || 'Unknown',
-    againstName: users.find((u) => u.id === c.against)?.name || 'Unknown',
+    againstName: users.find((u) => u.id === c.against)?.name || c.against || 'Unknown',
   }))
 }
 
@@ -350,6 +351,34 @@ export async function setRegionActive(regionId, active) {
   return { ok: true }
 }
 
+// ---- Users & Rides (admin) ----
+export async function getAllUsers() {
+  await delay()
+  return users.map(({ password, ...safe }) => safe)
+}
+
+export async function setUserVerified(userId, verified) {
+  await delay()
+  users = users.map((u) => (u.id === userId ? { ...u, verified } : u))
+  persist()
+  return { ok: true }
+}
+
+export async function getAllRides() {
+  await delay()
+  return activeRides().map((r) => ({
+    ...r,
+    status: r.status || 'active',
+    driverName: users.find((u) => u.id === r.driverId)?.name || 'Unknown',
+  }))
+}
+
+export async function setRideStatus(rideId, status) {
+  await delay()
+  persistRides(activeRides().map((r) => (r.id === rideId ? { ...r, status } : r)))
+  return { ok: true }
+}
+
 // ---- Admin overview ----
 export async function getAdminStats() {
   await delay()
@@ -360,6 +389,6 @@ export async function getAdminStats() {
     pendingVehicles: vehicles.filter((v) => !v.approved).length,
     pendingDocs: documents.filter((d) => d.status === 'pending').length,
     openComplaints: complaints.filter((c) => c.status === 'open').length,
-    totalBookings: 0,
+    totalBookings: load('bookings', []).length,
   }
 }

@@ -41,7 +41,7 @@ export default function RideDetails() {
   const isBike = ride.kind === 'bikepool'
   const seatsLeft = ride.seatsTotal - ride.seatsBooked
   const isOwnRide = user?.id === ride.driverId
-  const isPast = ride.status !== 'active' || ['cancelled', 'completed'].includes(ride.status)
+  const isPast = ['cancelled', 'completed'].includes(ride.status)
   const canBook = user && !isOwnRide && !isPast && seatsLeft > 0
   const avgRating = reviews.length ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : null
 

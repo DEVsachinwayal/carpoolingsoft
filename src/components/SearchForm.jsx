@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Car, Bike, MapPin, Calendar, Search } from 'lucide-react'
-import { Button, Input, Select } from '../../components/ui'
-import { CITIES } from '../../data/constants'
+import { Button, Input, Select } from './ui'
+import { CITIES } from '../data/constants'
 
 // Search box on the home page. Feeds the rides search page.
 export default function SearchForm({ initial = {} }) {
