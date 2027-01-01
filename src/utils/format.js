@@ -1,5 +1,24 @@
-export function formatMoney(n) {
-  return '₹' + Number(n).toLocaleString('en-IN')
+export function formatMoney(n, currencyOverride) {
+  let currency = currencyOverride
+  if (!currency && typeof localStorage !== 'undefined') {
+    try {
+      const saved = JSON.parse(localStorage.getItem('mulukh.region') || 'null')
+      if (saved?.currency) currency = saved.currency
+    } catch {
+      // ignore storage errors
+    }
+  }
+  const code = currency || 'INR'
+  const amount = Number(n) || 0
+  try {
+    return new Intl.NumberFormat(code === 'INR' ? 'en-IN' : 'en-US', {
+      style: 'currency',
+      currency: code,
+      maximumFractionDigits: 0,
+    }).format(amount)
+  } catch {
+    return '₹' + amount.toLocaleString('en-IN')
+  }
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

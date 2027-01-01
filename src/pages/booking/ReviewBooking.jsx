@@ -1,12 +1,19 @@
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Car, Bike, ShieldCheck, Users } from 'lucide-react'
+import {
+  ArrowLeft, ArrowRight, Car, Bike, ShieldCheck, Users, BadgeCheck, CheckCircle2,
+} from 'lucide-react'
 import { RouteLine } from '../../components/RideCard'
+import RouteMap from '../../components/RouteMap'
+import LocationInput from '../../components/LocationInput'
 import Img from '../../components/Img'
-import { Button, Card, Badge, Alert, Spinner, EmptyState, PageHeading } from '../../components/ui'
-import { reviewBooking } from '../../services/bookingService'
+import { Button, Card, Badge, Alert, Textarea, Spinner, EmptyState, Stars } from '../../components/ui'
+import { reviewBooking, createBooking } from '../../services/bookingService'
+import { getVehicleSync } from '../../services/rideService'
 import { getUser } from '../../services/authService'
 import { useAuth } from '../../context/AuthContext'
+import { useLanguage } from '../../context/LanguageContext'
+import { useToast } from '../../context/ToastContext'
 import { formatMoney, formatDate, formatTime } from '../../utils/format'
 
 export default function ReviewBooking() {
@@ -14,13 +21,20 @@ export default function ReviewBooking() {
   const [params] = useSearchParams()
   const initialSeats = Math.max(1, Number(params.get('seats') || 1))
   const { user } = useAuth()
+  const { t } = useLanguage()
+  const toast = useToast()
   const navigate = useNavigate()
 
+  const [step, setStep] = useState(1)
   const [seats, setSeats] = useState(initialSeats)
+  const [pickup, setPickup] = useState('')
+  const [drop, setDrop] = useState('')
+  const [note, setNote] = useState('')
   const [ride, setRide] = useState(null)
   const [driver, setDriver] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -30,9 +44,11 @@ export default function ReviewBooking() {
       .then(async (res) => {
         if (!alive) return
         setRide(res.ride)
-        const d = await getUser(res.ride.driverId)
+        setPickup((p) => p || res.ride.fromPoint || res.ride.from)
+        setDrop((d) => d || res.ride.toPoint || res.ride.to)
+        const drv = await getUser(res.ride.driverId)
         if (alive) {
-          setDriver(d)
+          setDriver(drv)
           setLoading(false)
         }
       })
@@ -45,120 +61,258 @@ export default function ReviewBooking() {
     return () => { alive = false }
   }, [user.id, rideId, seats])
 
-  if (loading && !ride) return <Spinner label="Checking seat availability" />
+  if (loading && !ride) return <Spinner label={t('common.loading')} />
   if (error && !ride) {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState
           title="Cannot book this ride"
           body={error}
-          action={<Link to={`/rides/${rideId}`}><Button variant="outline">Back to ride</Button></Link>}
+          action={<Link to={`/rides/${rideId}`}><Button variant="outline">{t('booking.back')}</Button></Link>}
         />
       </div>
     )
   }
 
+  const STEPS = [
+    { id: 1, label: t('booking.step1') },
+    { id: 2, label: t('booking.step2') },
+    { id: 3, label: t('booking.step3') },
+    { id: 4, label: t('booking.step4') },
+  ]
+
   const seatsLeft = ride.seatsTotal - ride.seatsBooked
   const isBike = ride.kind === 'bikepool'
   const total = ride.pricePerSeat * seats
+  const vehicle = getVehicleSync(ride.vehicleId)
+  const progress = Math.round((step / 4) * 100)
+
+  const validateAndNext = () => {
+    setError('')
+    if (step === 2) {
+      if (!pickup.trim() || !drop.trim()) {
+        setError('Please enter both pickup and drop locations.')
+        return
+      }
+      if (seats < 1 || seats > seatsLeft) {
+        setError(`Choose between 1 and ${seatsLeft} seat(s).`)
+        return
+      }
+    }
+    setStep((s) => Math.min(4, s + 1))
+  }
+
+  const handleConfirm = async () => {
+    setError('')
+    setSubmitting(true)
+    try {
+      const combinedNote = [
+        pickup ? `Pickup: ${pickup}` : '',
+        drop ? `Drop: ${drop}` : '',
+        note.trim(),
+      ].filter(Boolean).join(' | ')
+
+      const res = await createBooking({ userId: user.id, rideId, seats, note: combinedNote })
+      toast(t('booking.confirmedTitle'))
+      navigate(`/book/${rideId}/confirmation?bookingId=${encodeURIComponent(res.booking.id)}`, {
+        state: { booking: res.booking, ride, driver },
+      })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeading
-        title="Review your booking"
-        subtitle="Check your route, seat count and cost share before continuing to demo payment."
-        back={<Link to={`/rides/${rideId}`} className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-teal-900 hover:underline"><ArrowLeft size={15} /> Back to ride</Link>}
-      />
+    <div className="mx-auto max-w-3xl">
+      <div className="mb-6">
+        <Link to={`/rides/${rideId}`} className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-teal-900 hover:underline">
+          <ArrowLeft size={15} /> {t('booking.back')}
+        </Link>
+        <h1 className="font-display text-2xl font-bold text-ink-900 sm:text-3xl">{t('booking.title')}</h1>
+
+        {/* 4-Step Progress Bar */}
+        <div className="mt-4">
+          <div className="mb-2 flex justify-between text-[11px] font-semibold text-ink-400">
+            {STEPS.map((st) => (
+              <span key={st.id} className={st.id <= step ? 'text-teal-900' : ''}>
+                {st.id}. {st.label}
+              </span>
+            ))}
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-ink-900/10">
+            <div className="h-full rounded-full bg-teal-900 transition-all duration-300" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      </div>
 
       {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
 
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <div className="space-y-4">
-          <Card>
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-              <Badge tone={isBike ? 'gold' : 'teal'}>
-                {isBike ? <Bike size={12} /> : <Car size={12} />}
-                {isBike ? 'Bikepool' : 'Carpool'}
-              </Badge>
-              <span className="text-xs text-ink-600">{formatDate(ride.date)} · {formatTime(ride.time)}</span>
+      <Card className="p-6 sm:p-8">
+        {/* Step 1: Select / Confirm Ride */}
+        {step === 1 && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Badge tone={isBike ? 'orange' : 'teal'}>
+                  {isBike ? <Bike size={12} /> : <Car size={12} />}
+                  {isBike ? t('search.bike') : t('search.car')}
+                </Badge>
+                <span className="text-xs font-medium text-ink-600">{formatDate(ride.date)} · {formatTime(ride.time)}</span>
+              </div>
+              <Link to="/search" className="text-xs font-semibold text-teal-900 hover:underline">Change ride</Link>
             </div>
-            <RouteLine ride={ride} />
-          </Card>
 
-          <Card>
-            <h2 className="font-display text-base font-semibold text-ink-900">Your driver</h2>
-            <div className="mt-3 flex items-center gap-3">
-              <Img src={driver?.avatar} alt="" className="h-12 w-12 rounded-full object-cover" />
-              <div>
-                <p className="font-semibold text-ink-900">{driver?.name || 'Driver'}</p>
-                <p className="text-xs text-ink-600">{driver?.city || 'India'} · {driver?.trips || 0} trips</p>
+            <RouteLine ride={ride} />
+
+            <RouteMap
+              from={ride.from}
+              to={ride.to}
+              fromMeta={ride.fromMeta}
+              toMeta={ride.toMeta}
+              stops={ride.stops || []}
+              heightClass="h-48"
+            />
+
+            <div className="flex items-center gap-3 rounded-2xl bg-cream p-3.5">
+              <Img src={driver?.avatar} alt="" className="h-11 w-11 rounded-full object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-1 font-semibold text-ink-900">
+                  {driver?.name || 'Driver'}
+                  {driver?.verified && <BadgeCheck size={14} className="text-teal-700" />}
+                </p>
+                <p className="flex items-center gap-1.5 text-xs text-ink-600">
+                  <Stars rating={driver?.rating || 0} /> {driver?.rating || 'New'} · {vehicle?.name || 'Vehicle'}
+                </p>
+              </div>
+              <span className="font-display text-lg font-bold text-teal-900">{formatMoney(ride.pricePerSeat)}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Step 2: Seats & Pickup / Drop */}
+        {step === 2 && (
+          <div className="space-y-5">
+            <div>
+              <p className="mb-2 text-sm font-semibold text-ink-900">How many seats?</p>
+              <div className="flex items-center gap-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={seats <= 1}
+                  onClick={() => setSeats((s) => Math.max(1, s - 1))}
+                  aria-label="Decrease seats"
+                >−</Button>
+                <span className="inline-flex min-w-12 items-center justify-center gap-1.5 font-display text-xl font-bold text-teal-900">
+                  <Users size={17} /> {seats}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={seats >= seatsLeft || isBike}
+                  onClick={() => setSeats((s) => Math.min(seatsLeft, s + 1))}
+                  aria-label="Increase seats"
+                >+</Button>
+                <span className="text-xs text-ink-400">{seatsLeft} available</span>
               </div>
             </div>
-          </Card>
 
-          <Card>
-            <h2 className="font-display text-base font-semibold text-ink-900">How many seats?</h2>
-            <p className="mt-1 text-xs text-ink-600">{seatsLeft} seat{seatsLeft === 1 ? '' : 's'} currently available.</p>
-            <div className="mt-3 flex items-center gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={seats <= 1}
-                onClick={() => setSeats((s) => Math.max(1, s - 1))}
-                aria-label="Decrease seats"
-              >
-                −
-              </Button>
-              <span className="inline-flex min-w-12 items-center justify-center gap-1 font-display text-lg font-bold text-teal-900">
-                <Users size={16} /> {seats}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={seats >= seatsLeft || isBike}
-                onClick={() => setSeats((s) => Math.min(seatsLeft, s + 1))}
-                aria-label="Increase seats"
-              >
-                +
-              </Button>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <LocationInput
+                id="book-pickup"
+                label="Pickup location"
+                value={pickup}
+                onChange={setPickup}
+                countryCode={ride.countryCode || 'ALL'}
+                placeholder="Confirm pickup landmark"
+              />
+              <LocationInput
+                id="book-drop"
+                label="Drop location"
+                value={drop}
+                onChange={setDrop}
+                countryCode={ride.countryCode || 'ALL'}
+                placeholder="Confirm drop landmark"
+                iconColor="text-orange-500"
+              />
             </div>
-            {isBike && <p className="mt-2 text-xs text-ink-400">Bikepool rides have 1 pillion seat only.</p>}
-          </Card>
-        </div>
 
-        <div className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <Card>
-            <h2 className="font-display text-base font-semibold text-ink-900">Cost summary</h2>
-            <div className="mt-4 space-y-2 border-b border-ink-900/10 pb-3 text-sm">
+            <Textarea
+              label="Note for driver"
+              rows={3}
+              placeholder={t('booking.notePlaceholder')}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
+        )}
+
+        {/* Step 3: Review Fare & Details */}
+        {step === 3 && (
+          <div className="space-y-5">
+            <div className="rounded-2xl bg-cream p-5 text-sm">
+              <p className="font-display text-base font-bold text-ink-900">{ride.from} → {ride.to}</p>
+              <p className="mt-1 text-xs text-ink-600">{formatDate(ride.date)} · {formatTime(ride.time)}</p>
+              <div className="mt-3 space-y-1 text-xs text-ink-600">
+                <p><strong>Pickup:</strong> {pickup}</p>
+                <p><strong>Drop:</strong> {drop}</p>
+                <p><strong>Passengers:</strong> {seats}</p>
+                {note && <p><strong>Note:</strong> {note}</p>}
+              </div>
+            </div>
+
+            <div className="space-y-2 border-b border-ink-900/10 pb-3 text-sm">
               <div className="flex justify-between">
-                <span className="text-ink-600">{formatMoney(ride.pricePerSeat)} × {seats} seat{seats > 1 ? 's' : ''}</span>
+                <span className="text-ink-600">{formatMoney(ride.pricePerSeat)} × {seats}</span>
                 <span className="font-medium">{formatMoney(total)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-ink-600">Platform fee</span>
+                <span className="text-ink-600">{t('booking.bookingFee')}</span>
                 <span className="font-medium text-green-700">₹0</span>
               </div>
             </div>
-            <div className="mt-3 flex items-center justify-between">
-              <span className="font-display font-semibold text-ink-900">Total</span>
+
+            <div className="flex items-center justify-between">
+              <span className="font-display font-bold text-ink-900">{t('booking.total')} ({t('booking.directShare')})</span>
               <span className="font-display text-2xl font-bold text-teal-900">{formatMoney(total)}</span>
             </div>
+          </div>
+        )}
 
-            <Button
-              className="mt-5 w-full py-3"
-              disabled={!!error || loading}
-              onClick={() => navigate(`/book/${rideId}/pay?seats=${seats}`)}
-            >
-              Continue to demo payment
+        {/* Step 4: Final Confirm */}
+        {step === 4 && (
+          <div className="space-y-5 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-teal-50 text-teal-900">
+              <ShieldCheck size={30} />
+            </span>
+            <div>
+              <h2 className="font-display text-xl font-bold text-ink-900">Ready to send your request?</h2>
+              <p className="mt-1 text-sm text-ink-600">
+                {seats} seat{seats > 1 ? 's' : ''} on <strong>{ride.from} → {ride.to}</strong> ({formatMoney(total)} direct share).
+              </p>
+            </div>
+            <Alert tone="info">{t('booking.noOnlinePayment')}</Alert>
+          </div>
+        )}
+
+        {/* Footer Buttons */}
+        <div className="mt-8 flex items-center justify-between gap-3 border-t border-ink-900/8 pt-5">
+          <Button type="button" variant="ghost" onClick={() => setStep((s) => Math.max(1, s - 1))} disabled={step === 1}>
+            <ArrowLeft size={15} /> {t('booking.back')}
+          </Button>
+
+          {step < 4 ? (
+            <Button type="button" onClick={validateAndNext} className="rounded-full px-6">
+              {t('booking.continue')} <ArrowRight size={15} />
             </Button>
-            <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-ink-400">
-              <ShieldCheck size={13} /> Demo flow · No real money charged
-            </p>
-          </Card>
-
-          <Alert tone="info">People only — parcels, packages and goods are not allowed on MULUKH rides.</Alert>
+          ) : (
+            <Button type="button" loading={submitting} onClick={handleConfirm} className="rounded-full px-6">
+              <CheckCircle2 size={16} /> {t('booking.confirmBtn')}
+            </Button>
+          )}
         </div>
-      </div>
+      </Card>
     </div>
   )
 }

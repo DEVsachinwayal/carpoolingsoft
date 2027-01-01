@@ -3,9 +3,11 @@ import { Bell, CheckCheck } from 'lucide-react'
 import { Button, Card, Badge, Spinner, EmptyState, PageHeading } from '../../components/ui'
 import { getNotifications, markAllRead } from '../../services/notificationService'
 import { useToast } from '../../context/ToastContext'
+import { useLanguage } from '../../context/LanguageContext'
 
 export default function Notifications() {
   const toast = useToast()
+  const { t } = useLanguage()
   const [items, setItems] = useState(null)
   const [marking, setMarking] = useState(false)
 
@@ -34,12 +36,12 @@ export default function Notifications() {
     <div>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <PageHeading
-          title="Notifications"
-          subtitle={unreadCount ? `${unreadCount} unread update${unreadCount > 1 ? 's' : ''}` : 'You are all caught up.'}
+          title={t('nav.notifications')}
+          subtitle={unreadCount ? `${unreadCount} ${t('nav.unreadUpdates')}` : t('nav.allCaughtUp')}
         />
         {unreadCount > 0 && (
           <Button variant="outline" loading={marking} onClick={handleMarkAll}>
-            <CheckCheck size={15} /> Mark all read
+            <CheckCheck size={15} /> {t('nav.markAllRead')}
           </Button>
         )}
       </div>

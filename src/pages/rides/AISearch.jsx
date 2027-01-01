@@ -1,139 +1,208 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Sparkles, Search, SearchX, ArrowRight } from 'lucide-react'
+import { useState, useRef, useEffect } from 'react'
+import { Sparkles, Send, Trash2, Bot, User } from 'lucide-react'
 import RideCard from '../../components/RideCard'
-import { Button, Card, Badge, Alert, Spinner, EmptyState, PageHeading } from '../../components/ui'
-import { aiSearch } from '../../services/rideService'
-import { getUser } from '../../services/authService'
-import { formatDate, formatMoney } from '../../utils/format'
+import { Button, Card, Alert, Badge } from '../../components/ui'
+import { askTravelAssistant, getSuggestedQuestionsForCountry } from '../../services/aiAssistantService'
+import { useRegion } from '../../context/RegionContext'
+import { useLanguage } from '../../context/LanguageContext'
+import { formatMoney } from '../../utils/format'
 
-const EXAMPLES = [
-  'Find a car ride from Pune to Mumbai under Rs. 500',
-  'Bike ride from Pune to Lonavala',
-  'Car from Mumbai to Nashik tomorrow',
-  'Pune to Mumbai under 800',
-]
+function makeWelcome(country) {
+  return {
+    id: `welcome-${country.code}`,
+    role: 'assistant',
+    text: `Hi! I’m the YATRIO Demo Travel Assistant for ${country.name} (${country.currency}). Ask me about available rides, estimated shared fuel costs, or safety guidelines.`,
+    rides: [],
+    estimate: null,
+    isDemo: true,
+  }
+}
 
 export default function AISearch() {
-  const [query, setQuery] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState(null)
-  const [drivers, setDrivers] = useState({})
+  const { selectedCountry } = useRegion()
+  const { t } = useLanguage()
+  const [messages, setMessages] = useState(() => [makeWelcome(selectedCountry)])
+  const [input, setInput] = useState('')
+  const [typing, setTyping] = useState(false)
+  const endRef = useRef(null)
 
-  const runSearch = async (q) => {
-    const trimmed = q.trim()
-    if (!trimmed) return
-    setQuery(trimmed)
-    setLoading(true)
-    setResult(null)
+  const suggested = getSuggestedQuestionsForCountry(selectedCountry)
+
+  // Reset conversation whenever country changes so previous-country rides never linger.
+  useEffect(() => {
+    setMessages([makeWelcome(selectedCountry)])
+    setInput('')
+  }, [selectedCountry])
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, typing])
+
+  const sendPrompt = async (text) => {
+    const trimmed = text.trim()
+    if (!trimmed || typing) return
+    setInput('')
+    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', text: trimmed }])
+    setTyping(true)
     try {
-      const res = await aiSearch(trimmed)
-      if (res.ok && res.results.length) {
-        const names = {}
-        for (const r of res.results) {
-          if (!names[r.driverId]) {
-            const u = await getUser(r.driverId)
-            names[r.driverId] = u ? { name: u.name, avatar: u.avatar } : { name: 'Unknown', avatar: null }
-          }
-        }
-        setDrivers(names)
-      }
-      setResult(res)
+      const reply = await askTravelAssistant(trimmed, selectedCountry)
+      setMessages((prev) => [
+        ...prev,
+        { id: `a-${Date.now()}`, role: 'assistant', ...reply },
+      ])
     } finally {
-      setLoading(false)
+      setTyping(false)
     }
   }
 
-  const submit = (e) => {
-    e.preventDefault()
-    runSearch(query)
-  }
-
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHeading
-        title="AI Ride Search"
-        subtitle="Describe your trip in plain English. Demo rule-based parser — no external API."
-      />
+    <div className="mx-auto max-w-4xl">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-teal-900 sm:text-3xl">
+            <Sparkles size={22} className="text-marigold-500" /> {t('ai.title')}
+          </h1>
+          <p className="mt-1 text-sm text-ink-600">
+            {selectedCountry.name} ({selectedCountry.currency}) · {t('ai.subtitle')}
+          </p>
+        </div>
+        <Button variant="outline" className="rounded-full px-4 py-2 text-xs" onClick={() => setMessages([makeWelcome(selectedCountry)])}>
+          <Trash2 size={13} /> {t('ai.clearChat')}
+        </Button>
+      </div>
 
-      <Card className="p-6">
-        <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-marigold-100 px-3 py-1 text-xs font-medium text-ink-900">
-          <Sparkles size={13} aria-hidden="true" /> Demo AI search (runs locally in browser)
+      <div className="mb-4">
+        <Alert tone="warn">
+          <strong>Demo mode:</strong> {t('ai.demoBadge')}
+        </Alert>
+      </div>
+
+      <Card className="flex flex-col overflow-hidden p-0">
+        <div className="max-h-[520px] min-h-[340px] flex-1 space-y-4 overflow-y-auto p-5">
+          {messages.map((m) => (
+            <div key={m.id} className={`flex gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              {m.role === 'assistant' && (
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-900 text-marigold-400">
+                  <Bot size={16} aria-hidden="true" />
+                </span>
+              )}
+
+              <div className={`max-w-[85%] space-y-3 ${m.role === 'user' ? 'order-first' : ''}`}>
+                <div
+                  className={`whitespace-pre-line rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    m.role === 'user'
+                      ? 'rounded-tr-sm bg-teal-900 text-white'
+                      : 'rounded-tl-sm bg-cream text-ink-900'
+                  }`}
+                >
+                  {m.text}
+                </div>
+
+                {m.estimate && (
+                  <div className="rounded-2xl border border-teal-200 bg-teal-50/70 p-4">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <p className="font-display text-sm font-bold text-teal-900">{m.estimate.route} ({m.estimate.distanceKm} km)</p>
+                      <Badge tone="gold">Demo estimate</Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                      <div className="rounded-xl bg-white p-2.5">
+                        <p className="text-ink-400">Carpool share</p>
+                        <p className="font-display text-base font-bold text-teal-900">{formatMoney(m.estimate.carShare, m.estimate.currency)}</p>
+                      </div>
+                      <div className="rounded-xl bg-white p-2.5">
+                        <p className="text-ink-400">Bikepool share</p>
+                        <p className="font-display text-base font-bold text-orange-500">{formatMoney(m.estimate.bikeShare, m.estimate.currency)}</p>
+                      </div>
+                      <div className="rounded-xl bg-white p-2.5">
+                        <p className="text-ink-400">Solo fuel</p>
+                        <p className="font-display text-base font-bold text-ink-900">{formatMoney(m.estimate.soloFuel, m.estimate.currency)}</p>
+                      </div>
+                      <div className="rounded-xl bg-white p-2.5">
+                        <p className="text-ink-400">Private cab</p>
+                        <p className="font-display text-base font-bold text-ink-600">{formatMoney(m.estimate.cabEst, m.estimate.currency)}</p>
+                      </div>
+                    </div>
+                    <p className="mt-2 text-xs font-semibold text-green-700">{m.estimate.savingsText}</p>
+                  </div>
+                )}
+
+                {m.rides?.length > 0 && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {m.rides.map((r) => (
+                      <RideCard
+                        key={r.id}
+                        ride={r}
+                        driverName={r.driverName}
+                        driverAvatar={r.driverAvatar}
+                        driverRating={r.driverRating}
+                        driverVerified={r.driverVerified}
+                        vehicleName={r.vehicleName}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {m.role === 'user' && (
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-marigold-100 text-ink-900">
+                  <User size={16} aria-hidden="true" />
+                </span>
+              )}
+            </div>
+          ))}
+
+          {typing && (
+            <div className="flex items-center gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-900 text-marigold-400">
+                <Bot size={16} aria-hidden="true" />
+              </span>
+              <div className="inline-flex items-center gap-1 rounded-2xl rounded-tl-sm bg-cream px-4 py-3">
+                <span className="typing-dot h-2 w-2 rounded-full bg-teal-700" />
+                <span className="typing-dot h-2 w-2 rounded-full bg-teal-700" />
+                <span className="typing-dot h-2 w-2 rounded-full bg-teal-700" />
+              </div>
+            </div>
+          )}
+          <div ref={endRef} />
         </div>
 
-        <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-teal-700" aria-hidden="true" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder='Try: "Find a car ride from Pune to Mumbai tomorrow under Rs. 500"'
-              className="w-full rounded-xl border border-ink-900/15 bg-white py-3 pl-10 pr-4 text-sm text-ink-900 placeholder:text-ink-400 focus:border-teal-900 focus:outline-none"
-            />
-          </div>
-          <Button type="submit" loading={loading} className="sm:px-6">
-            <Sparkles size={15} /> Find rides
-          </Button>
-        </form>
-
-        <div className="mt-4">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-400">Try an example</p>
-          <div className="flex flex-wrap gap-2">
-            {EXAMPLES.map((ex) => (
+        <div className="border-t border-ink-900/8 bg-cream/50 px-4 py-3">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-400">{t('ai.suggested')}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {suggested.map((q) => (
               <button
-                key={ex}
+                key={q}
                 type="button"
-                onClick={() => runSearch(ex)}
-                className="rounded-full border border-teal-900/15 bg-teal-50/70 px-3 py-1.5 text-xs font-medium text-teal-900 transition hover:bg-teal-100"
+                disabled={typing}
+                onClick={() => sendPrompt(q)}
+                className="rounded-full border border-ink-900/10 bg-white px-3 py-1 text-xs font-medium text-teal-900 hover:bg-teal-50 disabled:opacity-50"
               >
-                {ex}
+                {q}
               </button>
             ))}
           </div>
         </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            sendPrompt(input)
+          }}
+          className="flex gap-2 border-t border-ink-900/8 bg-white p-3"
+        >
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={t('ai.placeholder')}
+            disabled={typing}
+            className="flex-1 rounded-xl border border-ink-900/15 bg-cream/60 px-4 py-2.5 text-sm text-ink-900 placeholder:text-ink-400 focus:border-teal-900 focus:bg-white focus:outline-none"
+          />
+          <Button type="submit" disabled={typing || !input.trim()} className="rounded-xl px-5">
+            <Send size={15} /> {t('ai.send')}
+          </Button>
+        </form>
       </Card>
-
-      {loading && <Spinner label="Understanding your request" />}
-
-      {!loading && result && !result.ok && (
-        <div className="mt-6">
-          <Alert tone="warn">{result.message}</Alert>
-        </div>
-      )}
-
-      {!loading && result && result.ok && (
-        <div className="mt-6 space-y-4">
-          <Card className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-ink-400">Understood as:</span>
-            <Badge tone="teal">{result.from} → {result.to}</Badge>
-            <Badge tone="gold">{result.kind === 'all' ? 'Any vehicle' : result.kind === 'bikepool' ? 'Bikepool' : 'Carpool'}</Badge>
-            {result.date && <Badge tone="gray">{formatDate(result.date)}</Badge>}
-            {result.maxPrice !== null && <Badge tone="green">Under {formatMoney(result.maxPrice)}</Badge>}
-            <Link to={`/search?from=${encodeURIComponent(result.from)}&to=${encodeURIComponent(result.to)}`} className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-teal-900 hover:underline">
-              Open in full search <ArrowRight size={13} />
-            </Link>
-          </Card>
-
-          {result.results.length === 0 ? (
-            <EmptyState
-              icon={<SearchX size={32} />}
-              title="No matching rides found"
-              body={`We didn't find any rides from ${result.from} to ${result.to} matching all those filters. Try widening the price or date.`}
-              action={<Link to={`/search?from=${encodeURIComponent(result.from)}&to=${encodeURIComponent(result.to)}`}><Button variant="outline">View all {result.from} → {result.to} rides</Button></Link>}
-            />
-          ) : (
-            <>
-              <p className="text-sm text-ink-600">{result.results.length} matching ride{result.results.length === 1 ? '' : 's'}</p>
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {result.results.map((r) => (
-                  <RideCard key={r.id} ride={r} driverName={drivers[r.driverId]?.name} driverAvatar={drivers[r.driverId]?.avatar} />
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      )}
     </div>
   )
 }

@@ -28,12 +28,30 @@ persist()
 const activeRides = () => getRides()
 
 // ---- Search and rides ----
-export async function searchRides({ from = '', to = '', date = '', kind = 'all' } = {}) {
-  await delay()
+export async function searchRides({ from = '', to = '', date = '', kind = 'all', countryCode = 'ALL' } = {}) {
+  await delay(180)
+  const f = from.trim().toLowerCase()
+  const t = to.trim().toLowerCase()
+  const cc = (countryCode || 'ALL').toUpperCase()
+
   return activeRides().filter((r) => {
     if (['cancelled', 'completed'].includes(r.status)) return false
-    if (from && !r.from.toLowerCase().includes(from.trim().toLowerCase())) return false
-    if (to && !r.to.toLowerCase().includes(to.trim().toLowerCase())) return false
+    const rideCountry = (r.countryCode || r.fromMeta?.countryCode || 'IN').toUpperCase()
+    if (cc !== 'ALL' && rideCountry !== cc) return false
+    if (f) {
+      const hay = [r.from, r.fromPoint, r.fromMeta?.displayName, r.fromMeta?.state, r.fromMeta?.district]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+      if (!hay.includes(f)) return false
+    }
+    if (t) {
+      const hay = [r.to, r.toPoint, r.toMeta?.displayName, r.toMeta?.state, r.toMeta?.district]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+      if (!hay.includes(t)) return false
+    }
     if (date && r.date !== date) return false
     if (kind !== 'all' && r.kind !== kind) return false
     return true
@@ -42,7 +60,12 @@ export async function searchRides({ from = '', to = '', date = '', kind = 'all' 
 
 export async function getRide(rideId) {
   await delay(150)
-  return activeRides().find((r) => r.id === rideId) || null
+  const ride = activeRides().find((r) => r.id === rideId)
+  return ride || null
+}
+
+export function getVehicleSync(vehicleId) {
+  return vehicles.find((v) => v.id === vehicleId) || null
 }
 
 export async function getDriverProfile(driverId) {
@@ -147,6 +170,10 @@ export async function publishRide(rideInput, driverId) {
     from: rideInput.from.trim(), to: rideInput.to.trim(),
     fromPoint: rideInput.fromPoint?.trim() || rideInput.from.trim(),
     toPoint: rideInput.toPoint?.trim() || rideInput.to.trim(),
+    fromMeta: rideInput.fromMeta || null,
+    toMeta: rideInput.toMeta || null,
+    stops: Array.isArray(rideInput.stops) ? rideInput.stops : [],
+    countryCode: rideInput.countryCode || rideInput.fromMeta?.countryCode || 'IN',
     date: rideInput.date, time: rideInput.time,
     seatsTotal: vehicle.type === 'bike' ? 1 : Number(rideInput.seatsTotal || vehicle.seats),
     seatsBooked: 0,
@@ -185,6 +212,8 @@ export async function completeRide(rideId, driverId) {
   const existing = activeRides().find((r) => r.id === rideId)
   if (!existing || existing.driverId !== driverId) throw new Error('Ride not found.')
   persistRides(activeRides().map((r) => (r.id === rideId ? { ...r, status: 'completed' } : r)))
+  const { completeBookingsForRide } = await import('./bookingService')
+  await completeBookingsForRide(rideId)
   return { ok: true }
 }
 

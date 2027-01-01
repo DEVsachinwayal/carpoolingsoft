@@ -1,15 +1,18 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, XCircle } from 'lucide-react'
+import LocationInput from '../../components/LocationInput'
 import { Button, Input, Textarea, Card, Alert, Badge, Spinner, EmptyState, PageHeading } from '../../components/ui'
 import { getRide, updateRide, cancelRide, completeRide } from '../../services/rideService'
 import { useAuth } from '../../context/AuthContext'
+import { useRegion } from '../../context/RegionContext'
 import { useToast } from '../../context/ToastContext'
-import { CITIES, AMENITIES } from '../../data/constants'
+import { AMENITIES } from '../../data/constants'
 
 export default function EditRide() {
   const { id } = useParams()
   const { user } = useAuth()
+  const { selectedCountry } = useRegion()
   const toast = useToast()
   const navigate = useNavigate()
   const [ride, setRide] = useState(undefined)
@@ -29,6 +32,8 @@ export default function EditRide() {
           to: r.to,
           fromPoint: r.fromPoint || '',
           toPoint: r.toPoint || '',
+          fromMeta: r.fromMeta || null,
+          toMeta: r.toMeta || null,
           date: r.date,
           time: r.time,
           seatsTotal: r.seatsTotal,
@@ -49,13 +54,14 @@ export default function EditRide() {
       <EmptyState
         title="Ride not found"
         body="You can only edit rides that you published."
-        action={<Link to="/dashboard/rides"><Button>Back to published rides</Button></Link>}
+        action={<Link to="/dashboard/rides"><Button>Back to my rides</Button></Link>}
       />
     )
   }
 
   const isClosed = ['cancelled', 'completed'].includes(ride.status)
   const isBike = ride.kind === 'bikepool'
+  const scope = ride.countryCode || selectedCountry?.code || 'ALL'
 
   const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }))
 
@@ -75,6 +81,7 @@ export default function EditRide() {
     try {
       await updateRide(id, user.id, {
         ...form,
+        countryCode: form.fromMeta?.countryCode || ride.countryCode || 'IN',
         seatsTotal: isBike ? 1 : Number(form.seatsTotal),
         pricePerSeat: Number(form.pricePerSeat),
         distanceKm: Number(form.distanceKm),
@@ -119,19 +126,19 @@ export default function EditRide() {
     <div className="mx-auto max-w-3xl">
       <PageHeading
         title="Edit ride"
-        subtitle={`${ride.from} to ${ride.to} · ${ride.seatsBooked} seat(s) already booked`}
-        back={<Link to="/dashboard/rides" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-teal-900 hover:underline"><ArrowLeft size={15} /> Back to published rides</Link>}
+        subtitle={`${ride.from} → ${ride.to} · ${ride.seatsBooked} seat(s) confirmed`}
+        back={<Link to="/dashboard/rides" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-teal-900 hover:underline"><ArrowLeft size={15} /> Back to my rides</Link>}
       />
 
       {isClosed && (
         <div className="mb-4">
-          <Alert tone="warn">This ride is {ride.status}. You can review its details below, or return to your dashboard.</Alert>
+          <Alert tone="warn">This ride is {ride.status}.</Alert>
         </div>
       )}
 
       <Card className="p-6">
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <Badge tone={isBike ? 'gold' : 'teal'}>{isBike ? 'Bikepool' : 'Carpool'}</Badge>
+          <Badge tone={isBike ? 'orange' : 'teal'}>{isBike ? 'Bikepool' : 'Carpool'}</Badge>
           <Badge tone={ride.status === 'cancelled' ? 'red' : ride.status === 'completed' ? 'gray' : 'green'}>
             {ride.status || 'active'}
           </Badge>
@@ -141,18 +148,47 @@ export default function EditRide() {
           {error && <Alert tone="error">{error}</Alert>}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="From city" list="mulukh-cities-edit" value={form.from} onChange={set('from')} disabled={isClosed} />
-            <Input label="To city" list="mulukh-cities-edit" value={form.to} onChange={set('to')} disabled={isClosed} />
-            <Input label="Pickup point" value={form.fromPoint} onChange={set('fromPoint')} disabled={isClosed} />
-            <Input label="Drop point" value={form.toPoint} onChange={set('toPoint')} disabled={isClosed} />
+            <LocationInput
+              id="edit-from"
+              label="From"
+              value={form.from}
+              onChange={(val) => setForm((prev) => ({ ...prev, from: val }))}
+              onSelect={(place) => setForm((prev) => ({ ...prev, fromMeta: place }))}
+              countryCode={scope}
+              placeholder="City, town or district"
+            />
+            <LocationInput
+              id="edit-to"
+              label="To"
+              value={form.to}
+              onChange={(val) => setForm((prev) => ({ ...prev, to: val }))}
+              onSelect={(place) => setForm((prev) => ({ ...prev, toMeta: place }))}
+              countryCode={scope}
+              placeholder="City, town or district"
+              iconColor="text-orange-500"
+            />
+            <LocationInput
+              id="edit-pickup"
+              label="Pickup point"
+              value={form.fromPoint}
+              onChange={(val) => setForm((prev) => ({ ...prev, fromPoint: val }))}
+              countryCode={scope}
+              placeholder="Pickup landmark"
+            />
+            <LocationInput
+              id="edit-drop"
+              label="Drop point"
+              value={form.toPoint}
+              onChange={(val) => setForm((prev) => ({ ...prev, toPoint: val }))}
+              countryCode={scope}
+              placeholder="Drop landmark"
+              iconColor="text-orange-500"
+            />
           </div>
-          <datalist id="mulukh-cities-edit">
-            {CITIES.map((c) => <option key={c} value={c} />)}
-          </datalist>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="Date" type="date" value={form.date} onChange={set('date')} disabled={isClosed} />
-            <Input label="Departure time" type="time" value={form.time} onChange={set('time')} disabled={isClosed} />
+            <Input label="Time" type="time" value={form.time} onChange={set('time')} disabled={isClosed} />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -164,9 +200,8 @@ export default function EditRide() {
               disabled={isClosed || isBike}
               value={isBike ? 1 : form.seatsTotal}
               onChange={set('seatsTotal')}
-              hint={`Minimum ${Math.max(1, ride.seatsBooked)} (${ride.seatsBooked} already booked)`}
             />
-            <Input label="Price per seat (₹)" type="number" min="1" value={form.pricePerSeat} onChange={set('pricePerSeat')} disabled={isClosed} />
+            <Input label="Price per seat" type="number" min="1" value={form.pricePerSeat} onChange={set('pricePerSeat')} disabled={isClosed} />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -174,26 +209,23 @@ export default function EditRide() {
             <Input label="Duration (mins)" type="number" min="10" value={form.durationMins} onChange={set('durationMins')} disabled={isClosed} />
           </div>
 
-          <div>
-            <p className="mb-2 text-sm font-medium text-ink-900">Amenities</p>
-            <div className="flex flex-wrap gap-2">
-              {AMENITIES.map((a) => {
-                const active = form.amenities.includes(a)
-                return (
-                  <button
-                    key={a}
-                    type="button"
-                    disabled={isClosed}
-                    onClick={() => toggleAmenity(a)}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
-                      active ? 'border-teal-900 bg-teal-900 text-white' : 'border-ink-900/15 bg-white text-ink-600'
-                    }`}
-                  >
-                    {a}
-                  </button>
-                )
-              })}
-            </div>
+          <div className="flex flex-wrap gap-2">
+            {AMENITIES.map((a) => {
+              const active = form.amenities.includes(a)
+              return (
+                <button
+                  key={a}
+                  type="button"
+                  disabled={isClosed}
+                  onClick={() => toggleAmenity(a)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
+                    active ? 'border-teal-900 bg-teal-900 text-white' : 'border-ink-900/15 bg-white text-ink-600'
+                  }`}
+                >
+                  {a}
+                </button>
+              )
+            })}
           </div>
 
           <Textarea label="Ride note" rows={3} value={form.note} onChange={set('note')} disabled={isClosed} />

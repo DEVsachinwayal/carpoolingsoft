@@ -84,11 +84,105 @@ export const rides = [
     note: 'Monsoon mist and chai at the top.',
   },
   {
-    id: 'r12', driverId: 'u3', vehicleId: 'v3', kind: 'carpool',
+    id: 'r12', driverId: 'u3', vehicleId: 'v3', kind: 'carpool', countryCode: 'IN',
     from: 'Pune', to: 'Mumbai', fromPoint: 'Kharadi, Pune', toPoint: 'Powai, Mumbai',
     date: day(0), time: '18:30', seatsTotal: 4, seatsBooked: 4,
     pricePerSeat: 480, distanceKm: 152, durationMins: 220, amenities: ['AC', 'Music'],
     note: 'Evening ride, full car today.',
+  },
+  // Afghanistan demo rides
+  {
+    id: 'r_af1', driverId: 'u3', vehicleId: 'v3', kind: 'carpool', countryCode: 'AF',
+    from: 'Kabul', to: 'Jalalabad', fromPoint: 'Pul-e-Charkhi, Kabul', toPoint: 'City Center, Jalalabad',
+    fromMeta: { state: 'Kabul', countryCode: 'AF', lat: 34.5553, lon: 69.2075 },
+    toMeta: { state: 'Nangarhar', countryCode: 'AF', lat: 34.4265, lon: 70.4515 },
+    date: day(1), time: '07:30', seatsTotal: 4, seatsBooked: 1,
+    pricePerSeat: 450, distanceKm: 150, durationMins: 190, amenities: ['AC', 'Extra luggage'],
+    note: 'Daytime departure via highway. One brief tea stop.',
+  },
+  {
+    id: 'r_af2', driverId: 'u1', vehicleId: 'v1', kind: 'carpool', countryCode: 'AF',
+    from: 'Kabul', to: 'Mazar-i-Sharif', fromPoint: 'Karte Parwan, Kabul', toPoint: 'Blue Mosque Square, Mazar-i-Sharif',
+    fromMeta: { state: 'Kabul', countryCode: 'AF', lat: 34.5553, lon: 69.2075 },
+    toMeta: { state: 'Balkh', countryCode: 'AF', lat: 36.709, lon: 67.1109 },
+    date: day(2), time: '06:00', seatsTotal: 4, seatsBooked: 2,
+    pricePerSeat: 1100, distanceKm: 425, durationMins: 450, amenities: ['AC', 'Extra luggage'],
+    note: 'Early start through Salang Tunnel.',
+  },
+  // Pakistan demo rides
+  {
+    id: 'r_pk1', driverId: 'u3', vehicleId: 'v3', kind: 'carpool', countryCode: 'PK',
+    from: 'Lahore', to: 'Islamabad', fromPoint: 'Thokar Niaz Baig, Lahore', toPoint: 'F-7 Markaz, Islamabad',
+    fromMeta: { state: 'Punjab', countryCode: 'PK', lat: 31.5204, lon: 74.3587 },
+    toMeta: { state: 'Islamabad Capital Territory', countryCode: 'PK', lat: 33.6844, lon: 73.0479 },
+    date: day(1), time: '08:00', seatsTotal: 4, seatsBooked: 1,
+    pricePerSeat: 1800, distanceKm: 375, durationMins: 270, amenities: ['AC', 'Music', 'Charging point'],
+    note: 'Smooth M-2 motorway trip with one rest stop at Bhera.',
+  },
+  {
+    id: 'r_pk2', driverId: 'u4', vehicleId: 'v4', kind: 'carpool', countryCode: 'PK',
+    from: 'Karachi', to: 'Hyderabad', fromPoint: 'Gulshan-e-Iqbal, Karachi', toPoint: 'Qasimabad, Hyderabad',
+    fromMeta: { state: 'Sindh', countryCode: 'PK', lat: 24.8607, lon: 67.0011 },
+    toMeta: { state: 'Sindh', countryCode: 'PK', lat: 25.396, lon: 68.3578 },
+    date: day(2), time: '09:30', seatsTotal: 3, seatsBooked: 0,
+    pricePerSeat: 950, distanceKm: 165, durationMins: 150, amenities: ['AC'],
+    note: 'Direct ride via M-9 motorway.',
+  },
+  // United States demo rides
+  {
+    id: 'r_us1', driverId: 'u3', vehicleId: 'v3', kind: 'carpool', countryCode: 'US',
+    from: 'Los Angeles', to: 'San Diego', fromPoint: 'Downtown LA', toPoint: 'Gaslamp Quarter, San Diego',
+    fromMeta: { state: 'California', countryCode: 'US', lat: 34.0522, lon: -118.2437 },
+    toMeta: { state: 'California', countryCode: 'US', lat: 32.7157, lon: -117.1611 },
+    date: day(1), time: '09:00', seatsTotal: 4, seatsBooked: 1,
+    pricePerSeat: 22, distanceKm: 195, durationMins: 135, amenities: ['AC', 'Music', 'Charging point'],
+    note: 'Smooth morning drive down I-5.',
+  },
+  {
+    id: 'r_us2', driverId: 'u1', vehicleId: 'v1', kind: 'carpool', countryCode: 'US',
+    from: 'Austin', to: 'Houston', fromPoint: 'Congress Ave, Austin', toPoint: 'Midtown, Houston',
+    fromMeta: { state: 'Texas', countryCode: 'US', lat: 30.2672, lon: -97.7431 },
+    toMeta: { state: 'Texas', countryCode: 'US', lat: 29.7604, lon: -95.3698 },
+    date: day(2), time: '14:30', seatsTotal: 3, seatsBooked: 0,
+    pricePerSeat: 28, distanceKm: 265, durationMins: 170, amenities: ['AC', 'Extra luggage'],
+    note: 'One quick coffee stop on the way.',
+  },
+  {
+    id: 'r_us3', driverId: 'u4', vehicleId: 'v4', kind: 'carpool', countryCode: 'US',
+    from: 'Seattle', to: 'Portland', fromPoint: 'Capitol Hill, Seattle', toPoint: 'Pearl District, Portland',
+    fromMeta: { state: 'Washington', countryCode: 'US', lat: 47.6062, lon: -122.3321 },
+    toMeta: { state: 'Oregon', countryCode: 'US', lat: 45.5152, lon: -122.6784 },
+    date: day(3), time: '08:00', seatsTotal: 3, seatsBooked: 1,
+    pricePerSeat: 30, distanceKm: 280, durationMins: 190, amenities: ['AC', 'Music'],
+    note: 'Weekend trip south along I-5.',
+  },
+  // United Kingdom demo rides
+  {
+    id: 'r_gb1', driverId: 'u3', vehicleId: 'v3', kind: 'carpool', countryCode: 'GB',
+    from: 'London', to: 'Oxford', fromPoint: 'Paddington, London', toPoint: 'Oxford Rail Station',
+    fromMeta: { state: 'England', countryCode: 'GB', lat: 51.5072, lon: -0.1276 },
+    toMeta: { state: 'England', countryCode: 'GB', lat: 51.752, lon: -1.2577 },
+    date: day(1), time: '08:30', seatsTotal: 3, seatsBooked: 1,
+    pricePerSeat: 14, distanceKm: 95, durationMins: 95, amenities: ['AC', 'Charging point'],
+    note: 'Leaving promptly from Paddington.',
+  },
+  {
+    id: 'r_gb2', driverId: 'u1', vehicleId: 'v1', kind: 'carpool', countryCode: 'GB',
+    from: 'Manchester', to: 'Liverpool', fromPoint: 'Piccadilly, Manchester', toPoint: 'Lime Street, Liverpool',
+    fromMeta: { state: 'England', countryCode: 'GB', lat: 53.4808, lon: -2.2426 },
+    toMeta: { state: 'England', countryCode: 'GB', lat: 53.4084, lon: -2.9916 },
+    date: day(2), time: '10:00', seatsTotal: 4, seatsBooked: 2,
+    pricePerSeat: 9, distanceKm: 56, durationMins: 55, amenities: ['Music'],
+    note: 'Direct ride via M62.',
+  },
+  {
+    id: 'r_gb3', driverId: 'u4', vehicleId: 'v4', kind: 'bikepool', countryCode: 'GB',
+    from: 'London', to: 'Brighton', fromPoint: 'Clapham Junction, London', toPoint: 'Brighton Pier',
+    fromMeta: { state: 'England', countryCode: 'GB', lat: 51.5072, lon: -0.1276 },
+    toMeta: { state: 'England', countryCode: 'GB', lat: 50.8225, lon: -0.1372 },
+    date: day(4), time: '09:00', seatsTotal: 1, seatsBooked: 0,
+    pricePerSeat: 12, distanceKm: 86, durationMins: 100, amenities: [],
+    note: 'Scenic coastal ride. Spare helmet available.',
   },
 ]
 
@@ -106,12 +200,15 @@ export const reviews = [
   { id: 'rv5', driverId: 'u1', authorId: 'u5', author: 'Neha Kulkarni', rating: 4, text: 'Good ride overall, car was clean.', date: day(-14) },
 ]
 
-// Bookings made by passengers.
+// Bookings made by passengers across all five statuses.
 export const bookings = [
-  { id: 'b1', rideId: 'r1', userId: 'u1', seats: 1, total: 450, status: 'confirmed', createdAt: day(-1), paymentStatus: 'success' },
-  { id: 'b2', rideId: 'r7', userId: 'u1', seats: 1, total: 500, status: 'cancelled', createdAt: day(-2), paymentStatus: 'refunded' },
-  { id: 'b3', rideId: 'r2', userId: 'u5', seats: 1, total: 250, status: 'confirmed', createdAt: day(0), paymentStatus: 'success' },
-  { id: 'b4', rideId: 'r1', userId: 'u4', seats: 1, total: 450, status: 'confirmed', createdAt: day(0), paymentStatus: 'success' },
+  { id: 'b1', rideId: 'r1', userId: 'u1', seats: 1, total: 450, status: 'confirmed', createdAt: day(-1) },
+  { id: 'b2', rideId: 'r7', userId: 'u1', seats: 1, total: 500, status: 'cancelled', createdAt: day(-2) },
+  { id: 'b3', rideId: 'r2', userId: 'u5', seats: 1, total: 250, status: 'pending', createdAt: day(0) },
+  { id: 'b4', rideId: 'r1', userId: 'u4', seats: 1, total: 450, status: 'confirmed', createdAt: day(0) },
+  { id: 'b5', rideId: 'r3', userId: 'u5', seats: 1, total: 400, status: 'pending', createdAt: day(0) },
+  { id: 'b6', rideId: 'r8', userId: 'u4', seats: 1, total: 350, status: 'rejected', createdAt: day(-1) },
+  { id: 'b7', rideId: 'r12', userId: 'u1', seats: 1, total: 480, status: 'completed', createdAt: day(-6) },
 ]
 
 // Complaints / reports for admin.

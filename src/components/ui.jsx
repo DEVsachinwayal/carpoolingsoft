@@ -1,11 +1,11 @@
 // Small, reusable building blocks shared by every page.
 
 export function Button({ variant = 'primary', className = '', children, loading = false, ...props }) {
-  const base = 'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 disabled:opacity-50 disabled:pointer-events-none'
+  const base = 'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 focus-visible:outline-2 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none'
   const styles = {
-    primary: 'bg-marigold-500 text-ink-900 hover:bg-marigold-400',
-    secondary: 'bg-teal-900 text-white hover:bg-teal-800',
-    outline: 'border border-teal-900/20 bg-white text-teal-900 hover:bg-teal-50',
+    primary: 'bg-marigold-500 text-ink-900 shadow-sm hover:bg-marigold-400 hover:shadow',
+    secondary: 'bg-teal-900 text-white shadow-sm hover:bg-teal-800 hover:shadow',
+    outline: 'border border-ink-900/15 bg-white text-teal-900 hover:border-teal-700/40 hover:bg-teal-50',
     danger: 'bg-red-600 text-white hover:bg-red-700',
     ghost: 'text-teal-900 hover:bg-teal-50',
   }
@@ -70,12 +70,13 @@ export function Textarea({ label, error, className = '', id, ...props }) {
 export function Badge({ tone = 'teal', children }) {
   const tones = {
     teal: 'bg-teal-50 text-teal-900 border-teal-200',
-    gold: 'bg-marigold-100 text-ink-900 border-marigold-400/50',
+    gold: 'bg-marigold-100 text-ink-900 border-marigold-400/60',
+    orange: 'bg-orange-50 text-orange-700 border-orange-200',
     green: 'bg-green-50 text-green-800 border-green-200',
     red: 'bg-red-50 text-red-700 border-red-200',
     gray: 'bg-ink-900/5 text-ink-600 border-ink-900/10',
   }
-  return <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>
+  return <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${tones[tone] || tones.teal}`}>{children}</span>
 }
 
 export function Card({ className = '', children }) {
@@ -131,5 +132,30 @@ export function Stars({ rating = 0, className = '' }) {
         </svg>
       ))}
     </span>
+  )
+}
+
+export function RideCardSkeleton() {
+  return (
+    <div className="animate-pulse rounded-2xl border border-ink-900/10 bg-white p-5 shadow-sm" aria-hidden="true">
+      <div className="flex justify-between">
+        <div className="space-y-2">
+          <div className="h-4 w-28 rounded bg-ink-900/10" />
+          <div className="h-3 w-20 rounded bg-ink-900/10" />
+        </div>
+        <div className="h-6 w-14 rounded bg-ink-900/10" />
+      </div>
+      <div className="my-5 space-y-2.5">
+        <div className="h-3.5 w-3/4 rounded bg-ink-900/10" />
+        <div className="h-3.5 w-2/3 rounded bg-ink-900/10" />
+      </div>
+      <div className="flex items-center justify-between border-t border-ink-900/8 pt-3.5">
+        <div className="flex items-center gap-2">
+          <div className="h-7 w-7 rounded-full bg-ink-900/10" />
+          <div className="h-3 w-24 rounded bg-ink-900/10" />
+        </div>
+        <div className="h-5 w-16 rounded-full bg-ink-900/10" />
+      </div>
+    </div>
   )
 }

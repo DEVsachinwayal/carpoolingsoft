@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import Img from '../../components/Img'
+import LocationInput from '../../components/LocationInput'
 import { Button, Input, Select, Textarea, Card, Badge, Alert, PageHeading } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
+import { useRegion } from '../../context/RegionContext'
 import { useToast } from '../../context/ToastContext'
-import { CITIES } from '../../data/constants'
 
 export default function Profile() {
   const { user, updateProfile } = useAuth()
+  const { selectedCountry, selectedState } = useRegion()
   const toast = useToast()
   const [form, setForm] = useState({
     name: user?.name || '',
@@ -66,10 +68,15 @@ export default function Profile() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="Full name" value={form.name} onChange={set('name')} />
             <Input label="Phone number" value={form.phone} onChange={set('phone')} placeholder="+91 98200 11223" />
-            <Select label="Home city" value={form.city} onChange={set('city')}>
-              <option value="">Select city</option>
-              {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
-            </Select>
+            <LocationInput
+              id="profile-city"
+              label={`City (${selectedCountry.name})`}
+              value={form.city}
+              onChange={(val) => setForm((prev) => ({ ...prev, city: val }))}
+              countryCode={selectedCountry.code}
+              stateBias={selectedState}
+              placeholder="City, town or district"
+            />
             <Select label="Gender" value={form.gender} onChange={set('gender')}>
               <option value="">Prefer not to say</option>
               <option value="Male">Male</option>

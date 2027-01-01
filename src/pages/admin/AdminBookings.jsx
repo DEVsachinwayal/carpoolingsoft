@@ -6,14 +6,21 @@ import { getAllBookings } from '../../services/bookingService'
 import { getAllUsers } from '../../services/rideService'
 import { formatMoney, formatDate } from '../../utils/format'
 
+const STATUS_TONES = {
+  pending: 'gold',
+  confirmed: 'green',
+  rejected: 'red',
+  cancelled: 'gray',
+  completed: 'teal',
+}
+
 const COLUMNS = [
   { key: 'id', label: 'Booking' },
   { key: 'passenger', label: 'Passenger' },
   { key: 'route', label: 'Ride' },
   { key: 'seats', label: 'Seats' },
-  { key: 'total', label: 'Amount' },
-  { key: 'status', label: 'Booking status' },
-  { key: 'paymentStatus', label: 'Payment' },
+  { key: 'total', label: 'Cost share' },
+  { key: 'status', label: 'Status' },
 ]
 
 export default function AdminBookings() {
@@ -38,7 +45,7 @@ export default function AdminBookings() {
     <div>
       <PageHeading
         title="Bookings"
-        subtitle={`${rows.length} passenger booking${rows.length === 1 ? '' : 's'} recorded.`}
+        subtitle={`${rows.length} booking request${rows.length === 1 ? '' : 's'} across all statuses.`}
       />
 
       <DataTable
@@ -65,8 +72,7 @@ export default function AdminBookings() {
           }
           if (key === 'seats') return row.seats
           if (key === 'total') return <span className="font-semibold">{formatMoney(row.total)}</span>
-          if (key === 'status') return <Badge tone={row.status === 'confirmed' ? 'green' : 'gray'}>{row.status}</Badge>
-          if (key === 'paymentStatus') return <Badge tone={row.paymentStatus === 'refunded' ? 'gold' : 'teal'}>{row.paymentStatus}</Badge>
+          if (key === 'status') return <Badge tone={STATUS_TONES[row.status] || 'gray'}>{row.status}</Badge>
           return null
         }}
       />

@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams, useLocation, Link } from 'react-router-dom'
-import { CheckCircle2, Calendar, Users, Receipt } from 'lucide-react'
+import { CheckCircle2, Clock, Calendar, Users, IndianRupee } from 'lucide-react'
 import { RouteLine } from '../../components/RideCard'
 import { Button, Card, Badge, Spinner, EmptyState } from '../../components/ui'
 import { getMyBookings } from '../../services/bookingService'
 import { getRide } from '../../services/rideService'
 import { useAuth } from '../../context/AuthContext'
+import { useLanguage } from '../../context/LanguageContext'
 import { formatMoney, formatDate, formatTime } from '../../utils/format'
 
 export default function BookingConfirmation() {
@@ -13,6 +14,7 @@ export default function BookingConfirmation() {
   const [params] = useSearchParams()
   const location = useLocation()
   const { user } = useAuth()
+  const { t } = useLanguage()
 
   const [booking, setBooking] = useState(location.state?.booking || null)
   const [ride, setRide] = useState(location.state?.ride || null)
@@ -32,34 +34,44 @@ export default function BookingConfirmation() {
     return () => { alive = false }
   }, [rideId, user.id, params, booking, ride])
 
-  if (loading) return <Spinner label="Loading confirmation" />
+  if (loading) return <Spinner label="Loading booking status" />
   if (!booking || !ride) {
     return (
       <div className="mx-auto max-w-xl">
         <EmptyState
           title="Booking details not found"
-          body="Check your dashboard to see all confirmed bookings."
+          body="Check My bookings in your dashboard to see all your requests."
           action={<Link to="/dashboard"><Button>Go to my bookings</Button></Link>}
         />
       </div>
     )
   }
 
+  const isPending = booking.status === 'pending'
+
   return (
     <div className="mx-auto max-w-2xl">
       <Card className="p-6 text-center sm:p-8">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-100 text-green-700">
-          <CheckCircle2 size={32} aria-hidden="true" />
+        <span className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${isPending ? 'bg-marigold-100 text-orange-500' : 'bg-green-100 text-green-700'}`}>
+          {isPending ? <Clock size={30} aria-hidden="true" /> : <CheckCircle2 size={30} aria-hidden="true" />}
         </span>
-        <h1 className="mt-4 font-display text-2xl font-bold text-ink-900 sm:text-3xl">Your seat is confirmed!</h1>
-        <p className="mt-1 text-sm text-ink-600">
-          Demo booking <span className="font-semibold text-teal-900">#{booking.id}</span> is saved in your account.
+
+        <h1 className="mt-4 font-display text-2xl font-bold text-ink-900 sm:text-3xl">
+          {isPending ? t('booking.confirmedTitle') : 'Your seat is confirmed!'}
+        </h1>
+        <p className="mt-1.5 text-sm text-ink-600">
+          Reference <span className="font-semibold text-teal-900">#{booking.id}</span> ·{' '}
+          {isPending
+            ? t('booking.confirmedSub')
+            : 'Meet your driver at the pickup point on time.'}
         </p>
 
-        <div className="mt-6 rounded-2xl border border-ink-900/10 bg-cream p-4 text-left">
+        <div className="mt-6 rounded-2xl border border-ink-900/10 bg-cream p-5 text-left">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <Badge tone="green">Confirmed</Badge>
-            <Badge tone="teal">Demo payment: {booking.paymentStatus}</Badge>
+            <Badge tone={isPending ? 'gold' : 'green'}>
+              {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+            </Badge>
+            <Badge tone="teal">Settle directly with driver</Badge>
           </div>
           <RouteLine ride={ride} compact />
 
@@ -73,15 +85,15 @@ export default function BookingConfirmation() {
               <p className="mt-0.5 font-semibold text-ink-900">{booking.seats} seat{booking.seats > 1 ? 's' : ''}</p>
             </div>
             <div>
-              <p className="flex items-center gap-1 text-ink-400"><Receipt size={12} /> Total paid</p>
+              <p className="flex items-center gap-1 text-ink-400"><IndianRupee size={12} /> Cost share</p>
               <p className="mt-0.5 font-semibold text-teal-900">{formatMoney(booking.total)}</p>
             </div>
           </div>
         </div>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <Link to="/dashboard"><Button>View my bookings</Button></Link>
-          <Link to="/search"><Button variant="outline">Find another ride</Button></Link>
+          <Link to="/dashboard"><Button className="w-full sm:w-auto">{t('booking.viewBookings')}</Button></Link>
+          <Link to="/search"><Button variant="outline" className="w-full sm:w-auto">{t('booking.findAnother')}</Button></Link>
         </div>
       </Card>
     </div>

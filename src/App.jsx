@@ -3,6 +3,9 @@ import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import { ToastProvider } from './context/ToastContext'
+import { RegionProvider } from './context/RegionContext'
+import { ThemeProvider } from './context/ThemeContext'
+import { LanguageProvider } from './context/LanguageContext'
 
 import Home from './pages/Home'
 import Carpooling from './pages/public/Carpooling'
@@ -58,8 +61,11 @@ import AdminRegions from './pages/admin/AdminRegions'
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <ToastProvider>
+      <ThemeProvider>
+        <LanguageProvider>
+          <RegionProvider>
+            <AuthProvider>
+              <ToastProvider>
           <Routes>
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
@@ -117,9 +123,12 @@ export default function App() {
 
               <Route path="*" element={<NotFound />} />
             </Route>
-          </Routes>
-        </ToastProvider>
-      </AuthProvider>
-    </BrowserRouter>
+              </Routes>
+            </ToastProvider>
+          </AuthProvider>
+        </RegionProvider>
+      </LanguageProvider>
+    </ThemeProvider>
+  </BrowserRouter>
   )
 }

@@ -1,10 +1,11 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  --color-teal-950: #0a3230;
+  --color-teal-950: #092b29;
   --color-teal-900: #0f4c4a;
   --color-teal-800: #16615e;
   --color-teal-700: #1e7672;
@@ -13,16 +14,18 @@
   --color-teal-100: #d3ebea;
   --color-teal-50: #eef7f6;
 
-  --color-marigold-600: #d18a0e;
-  --color-marigold-500: #f2a71b;
-  --color-marigold-400: #f5b844;
-  --color-marigold-100: #fdeecb;
+  --color-marigold-600: #d97706;
+  --color-marigold-500: #f59e0b;
+  --color-marigold-400: #fbbf24;
+  --color-marigold-100: #fef3c7;
+  --color-orange-500: #ea580c;
 
-  --color-cream: #faf8f3;
+  --color-cream: #faf8f4;
+  --color-surface: #ffffff;
 
-  --color-ink-900: #1c2422;
-  --color-ink-600: #56635f;
-  --color-ink-400: #8a9591;
+  --color-ink-900: #16211f;
+  --color-ink-600: #52605c;
+  --color-ink-400: #879490;
 }
 
 html {
@@ -34,14 +37,217 @@ body {
   color: var(--color-ink-900);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+/* Global Dark Mode overrides */
+.dark {
+  color-scheme: dark;
+  --color-cream: #0d1514;
+  --color-surface: #14201f;
+  --color-ink-900: #edf4f3;
+  --color-ink-600: #a8bcb8;
+  --color-ink-400: #768d88;
+  --color-teal-50: #162927;
+  --color-teal-100: #1c3533;
+  --color-teal-200: #284e4b;
+  --color-marigold-100: #3a2c10;
+}
+
+.dark body {
+  background-color: #0d1514;
+  color: #edf4f3;
+}
+
+.dark .bg-white,
+.dark .bg-white\/95,
+.dark .bg-white\/90 {
+  background-color: #14201f;
+}
+
+.dark .bg-cream,
+.dark .bg-cream\/60,
+.dark .bg-cream\/70,
+.dark .bg-cream\/50 {
+  background-color: #0d1514;
+}
+
+.dark header {
+  background-color: rgba(13, 21, 20, 0.92);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.dark .border-ink-900\/10,
+.dark .border-ink-900\/15,
+.dark .border-ink-900\/8,
+.dark .border-ink-900\/6,
+.dark .border-ink-900\/5 {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.dark .divide-ink-900\/10 > :not(:first-child) {
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+.dark .text-teal-900 {
+  color: #7bd5ce;
+}
+
+.dark .text-teal-700 {
+  color: #5cc4bc;
+}
+
+.dark .hover\:bg-teal-50:hover {
+  background-color: #1a302e;
+}
+
+.dark .hover\:bg-cream:hover,
+.dark .hover\:bg-cream\/60:hover {
+  background-color: #1b2a28;
+}
+
+.dark input,
+.dark select,
+.dark textarea {
+  background-color: #101a19;
+  color: #edf4f3;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #768d88;
+}
+
+.dark .bg-teal-900 {
+  background-color: #16615e;
+}
+
+.dark .shadow-sm,
+.dark .shadow-md,
+.dark .shadow-lg,
+.dark .shadow-xl,
+.dark .shadow-2xl {
+  --tw-shadow-color: rgba(0, 0, 0, 0.48);
+}
+
+.dark .leaflet-tile-pane {
+  filter: invert(0.92) hue-rotate(180deg) brightness(0.92) contrast(0.9);
 }
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
-  line-height: 1.2;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+button, a, select, input, textarea {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 *:focus-visible {
-  outline: 2px solid var(--color-teal-900);
+  outline: 2px solid var(--color-teal-600);
   outline-offset: 2px;
+}
+
+/* ---- Premium 3D Depth & Motion System ---- */
+.perspective-container {
+  perspective: 1200px;
+}
+
+.card-3d {
+  transform-style: preserve-3d;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+  will-change: transform;
+}
+
+.card-3d:hover {
+  transform: translateY(-4px) rotateX(1.5deg) rotateY(-0.8deg);
+  box-shadow:
+    0 18px 36px -14px rgba(9, 43, 41, 0.16),
+    0 6px 14px -6px rgba(9, 43, 41, 0.08);
+}
+
+.dark .card-3d:hover {
+  box-shadow:
+    0 20px 40px -14px rgba(0, 0, 0, 0.58),
+    0 0 0 1px rgba(123, 213, 206, 0.22);
+}
+
+.glass-3d {
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 14px 32px -12px rgba(9, 43, 41, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+
+@keyframes floatSlowAlt {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 9px, 0); }
+}
+
+.hero-float {
+  animation: floatSlow 5.6s ease-in-out infinite;
+}
+
+.hero-float-delay {
+  animation: floatSlowAlt 6.4s ease-in-out infinite 0.7s;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes dropdownIn {
+  from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.fade-up {
+  animation: fadeUp 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fade-up-1 { animation-delay: 80ms; }
+.fade-up-2 { animation-delay: 160ms; }
+.fade-up-3 { animation-delay: 240ms; }
+
+.dropdown-in {
+  animation: dropdownIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top right;
+}
+
+@keyframes typingBounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+
+.typing-dot {
+  animation: typingBounce 1.2s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+/* Respect Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .fade-up, .hero-float, .hero-float-delay, .dropdown-in, .typing-dot {
+    animation: none !important;
+  }
+  .card-3d, .card-3d:hover {
+    transform: none !important;
+    transition: none !important;
+  }
 }

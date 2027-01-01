@@ -3,8 +3,19 @@ import { Link } from 'react-router-dom'
 import { Ticket, Car, Bike, Calendar, ExternalLink } from 'lucide-react'
 import { Button, Card, Badge, Spinner, EmptyState, PageHeading } from '../../components/ui'
 import { getMyBookings } from '../../services/bookingService'
+import { getVehicleSync } from '../../services/rideService'
 import { useAuth } from '../../context/AuthContext'
 import { formatMoney, formatDate, formatTime } from '../../utils/format'
+
+const STATUS_META = {
+  pending: { label: 'Pending', tone: 'gold' },
+  confirmed: { label: 'Confirmed', tone: 'green' },
+  rejected: { label: 'Rejected', tone: 'red' },
+  cancelled: { label: 'Cancelled', tone: 'gray' },
+  completed: { label: 'Completed', tone: 'teal' },
+}
+
+const TABS = ['all', 'pending', 'confirmed', 'rejected', 'cancelled', 'completed']
 
 export default function Bookings() {
   const { user } = useAuth()
@@ -25,53 +36,54 @@ export default function Bookings() {
     <div>
       <PageHeading
         title="My bookings"
-        subtitle="Track upcoming seats, view demo receipts or cancel before departure."
+        subtitle="Track your seat requests across Pending, Confirmed, Rejected, Cancelled and Completed trips."
       />
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        {[
-          { id: 'all', label: `All (${bookings.length})` },
-          { id: 'confirmed', label: `Confirmed (${bookings.filter((b) => b.status === 'confirmed').length})` },
-          { id: 'cancelled', label: `Cancelled (${bookings.filter((b) => b.status === 'cancelled').length})` },
-        ].map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-              tab === t.id ? 'bg-teal-900 text-white' : 'border border-ink-900/15 bg-white text-ink-600 hover:bg-teal-50'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* Status Tabs */}
+      <div className="mb-5 flex flex-wrap gap-2">
+        {TABS.map((t) => {
+          const count = t === 'all' ? bookings.length : bookings.filter((b) => b.status === t).length
+          const label = t === 'all' ? 'All' : STATUS_META[t].label
+          return (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                tab === t ? 'bg-teal-900 text-white shadow-sm' : 'border border-ink-900/15 bg-white text-ink-600 hover:bg-teal-50'
+              }`}
+            >
+              {label} ({count})
+            </button>
+          )
+        })}
       </div>
 
       {filtered.length === 0 ? (
         <EmptyState
           icon={<Ticket size={32} />}
-          title="No bookings here"
-          body="Search for carpool or bikepool rides going your way."
+          title={tab === 'all' ? 'No booking requests yet' : `No ${tab} bookings`}
+          body="Search carpool or bikepool rides heading your way and request a seat."
           action={<Link to="/search"><Button>Find a ride</Button></Link>}
         />
       ) : (
         <div className="space-y-4">
           {filtered.map((b) => {
             const isBike = b.ride?.kind === 'bikepool'
+            const vehicle = b.ride ? getVehicleSync(b.ride.vehicleId) : null
+            const meta = STATUS_META[b.status] || { label: b.status, tone: 'gray' }
+            const canCancel = b.status === 'pending' || b.status === 'confirmed'
             return (
               <Card key={b.id} className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={b.status === 'confirmed' ? 'green' : 'gray'}>{b.status}</Badge>
-                    <Badge tone={b.paymentStatus === 'refunded' ? 'gold' : 'teal'}>
-                      Payment: {b.paymentStatus}
-                    </Badge>
+                    <Badge tone={meta.tone}>{meta.label}</Badge>
                     {b.ride && (
-                      <Badge tone={isBike ? 'gold' : 'teal'}>
+                      <Badge tone={isBike ? 'orange' : 'teal'}>
                         {isBike ? <Bike size={12} /> : <Car size={12} />}
                         {isBike ? 'Bikepool' : 'Carpool'}
                       </Badge>
                     )}
-                    <span className="text-xs text-ink-400">#{b.id}</span>
+                    <span className="font-mono text-xs text-ink-400">#{b.id}</span>
                   </div>
 
                   <h2 className="mt-2 font-display text-lg font-bold text-ink-900">
@@ -84,23 +96,34 @@ export default function Bookings() {
                       </span>
                     )}
                     <span>{b.seats} seat{b.seats > 1 ? 's' : ''}</span>
-                    <span>Booked {formatDate(b.createdAt)}</span>
+                    {vehicle && <span>{vehicle.name}</span>}
+                    <span>Requested {formatDate(b.createdAt)}</span>
                   </p>
+                  {b.note && (
+                    <p className="mt-2 rounded-lg bg-cream px-3 py-1.5 text-xs italic text-ink-600">
+                      &ldquo;{b.note}&rdquo;
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 sm:flex-col sm:items-end">
-                  <p className="font-display text-xl font-bold text-teal-900">{formatMoney(b.total)}</p>
+                  <div className="sm:text-right">
+                    <p className="font-display text-xl font-bold text-teal-900">{formatMoney(b.total)}</p>
+                    <p className="text-[11px] text-ink-400">Direct share</p>
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     {b.ride && (
                       <Link to={`/rides/${b.rideId}`}>
                         <Button variant="outline" className="px-3 py-1.5 text-xs">
-                          <ExternalLink size={13} /> View ride
+                          <ExternalLink size={13} /> Ride
                         </Button>
                       </Link>
                     )}
-                    {b.status === 'confirmed' && (
+                    {canCancel && (
                       <Link to={`/bookings/${b.id}/cancel`}>
-                        <Button variant="danger" className="px-3 py-1.5 text-xs">Cancel</Button>
+                        <Button variant="danger" className="px-3 py-1.5 text-xs">
+                          {b.status === 'pending' ? 'Withdraw' : 'Cancel'}
+                        </Button>
                       </Link>
                     )}
                   </div>
